@@ -1,0 +1,19 @@
+[package]
+name        = "deepmail-geo"
+version.workspace     = true
+edition.workspace     = true
+authors.workspace     = true
+license.workspace     = true
+description = "DeepMail service: geo"
+
+[[bin]]
+name = "deepmail-geo"
+path = "src/main.rs"
+
+[dependencies]
+deepmail-common = { path = "../deepmail-common" }
+
+tokio.workspace              = true
+tracing.workspace            = true
+tracing-subscriber.workspace = true
+anyhow.workspace             = true

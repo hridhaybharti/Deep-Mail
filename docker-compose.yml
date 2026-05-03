@@ -1,0 +1,82 @@
+name: deepmail
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: deepmail-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: deepmail
+      POSTGRES_PASSWORD: deepmail_dev_password
+      POSTGRES_DB: deepmail
+    ports:
+      - "5432:5432"
+    volumes:
+      - deepmail-postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sh:/docker-entrypoint-initdb.d/10-deepmail-init.sh:ro
+      - ./migrations:/migrations:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U deepmail -d deepmail"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  nats:
+    image: nats:2.10-alpine
+    container_name: deepmail-nats
+    restart: unless-stopped
+    command: ["-js", "-m", "8222"]
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+    volumes:
+      - deepmail-nats-data:/data
+
+  minio:
+    image: minio/minio:latest
+    container_name: deepmail-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: deepmail
+      MINIO_ROOT_PASSWORD: deepmail_dev_password
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - deepmail-minio-data:/data
+
+  redis:
+    image: redis:7-alpine
+    container_name: deepmail-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - deepmail-redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  minio-init:
+    image: minio/mc:latest
+    container_name: deepmail-minio-init
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set local http://minio:9000 deepmail deepmail_dev_password; do sleep 2; done;
+      mc mb --ignore-existing local/deepmail-quarantine;
+      mc mb --ignore-existing local/deepmail-attachments;
+      mc anonymous set none local/deepmail-quarantine;
+      mc anonymous set none local/deepmail-attachments;
+      "
+    restart: "no"
+
+volumes:
+  deepmail-postgres-data:
+  deepmail-nats-data:
+  deepmail-minio-data:
+  deepmail-redis-data:

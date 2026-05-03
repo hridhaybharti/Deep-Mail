@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package deepmail.tenant;
+
+// TenantService provides tenant and membership validation for internal services.
+service TenantService {
+    // ValidateMember checks that a (tenant_id, user_id) pair belongs to an
+    // active tenant.  Called by deepmail-ingest on every upload.
+    rpc ValidateMember (ValidateMemberRequest) returns (ValidateMemberResponse);
+}
+
+message ValidateMemberRequest {
+    // tenant_id and user_id as lowercase hyphenated UUID strings.
+    string tenant_id = 1;
+    string user_id   = 2;
+}
+
+message ValidateMemberResponse {
+    // true iff the tenant is active AND the user is a current member.
+    bool   valid         = 1;
+    // Human-readable reason when valid == false; empty string on success.
+    string error_message = 2;
+}

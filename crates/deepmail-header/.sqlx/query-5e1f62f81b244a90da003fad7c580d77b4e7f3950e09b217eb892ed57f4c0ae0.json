@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO time_anomalies (\n          email_id, date_header_value, earliest_hop_timestamp,\n          max_hop_delay_seconds, future_dated, date_predates_received,\n          suspicious_delay, timezone_anomaly,\n          raw_date_header, raw_timezone_offset\n        )\n        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)\n        ON CONFLICT (email_id) DO UPDATE SET\n          date_header_value      = EXCLUDED.date_header_value,\n          earliest_hop_timestamp = EXCLUDED.earliest_hop_timestamp,\n          max_hop_delay_seconds  = EXCLUDED.max_hop_delay_seconds,\n          future_dated           = EXCLUDED.future_dated,\n          date_predates_received = EXCLUDED.date_predates_received,\n          suspicious_delay       = EXCLUDED.suspicious_delay,\n          timezone_anomaly       = EXCLUDED.timezone_anomaly,\n          raw_date_header        = EXCLUDED.raw_date_header,\n          raw_timezone_offset    = EXCLUDED.raw_timezone_offset\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz",
+        "Timestamptz",
+        "Int4",
+        "Bool",
+        "Bool",
+        "Bool",
+        "Bool",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5e1f62f81b244a90da003fad7c580d77b4e7f3950e09b217eb892ed57f4c0ae0"
+}

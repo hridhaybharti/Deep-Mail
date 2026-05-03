@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO header_findings\n              (analysis_id, email_id, check_name, severity, passed,\n               evidence, raw_value, risk_weight)\n            SELECT $1, $2, name, severity, passed, evidence, raw_value, weight\n            FROM UNNEST(\n                $3::TEXT[],\n                $4::TEXT[],\n                $5::BOOL[],\n                $6::TEXT[],\n                $7::TEXT[],\n                $8::REAL[]\n            ) AS t(name, severity, passed, evidence, raw_value, weight)\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "TextArray",
+        "TextArray",
+        "BoolArray",
+        "TextArray",
+        "TextArray",
+        "Float4Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "eb54214ec1d16f880d76eaa54463d450bae16806756ad9463922958bd44dc796"
+}

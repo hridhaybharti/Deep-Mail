@@ -1,0 +1,42 @@
+[package]
+name    = "deepmail-header"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "DeepMail service: header forensics (SPF/DKIM/DMARC/etc.)"
+
+[[bin]]
+name = "deepmail-header"
+path = "src/main.rs"
+
+[dependencies]
+tokio.workspace              = true
+async-nats.workspace         = true
+sqlx.workspace               = true
+serde.workspace              = true
+serde_json.workspace         = true
+uuid.workspace               = true
+chrono.workspace             = true
+thiserror.workspace          = true
+anyhow.workspace             = true
+tracing.workspace            = true
+tracing-subscriber.workspace = true
+bytes.workspace              = true
+futures.workspace            = true
+
+# DNS resolution for SPF/DMARC fallback lookups
+hickory-resolver = { version = "0.24", default-features = false, features = ["tokio-runtime", "system-config"] }
+
+# Used for parsing offset suffix and MUA fingerprint patterns
+regex = "1"
+
+# Tiny side-server for /healthz + /readyz
+axum.workspace = true
+
+# Shared canonical envelope, stream config, publish helpers
+deepmail-common = { path = "../deepmail-common" }
+
+# Prometheus metrics
+metrics.workspace                     = true
+metrics-exporter-prometheus.workspace = true

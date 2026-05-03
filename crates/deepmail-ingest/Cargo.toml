@@ -1,0 +1,71 @@
+[package]
+name    = "deepmail-ingest"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "DeepMail service: ingest (file upload, validation, quarantine, NATS publish)"
+
+[[bin]]
+name = "deepmail-ingest"
+path = "src/main.rs"
+
+[dependencies]
+# ── Core async runtime / web framework ──────────────────────────
+tokio.workspace              = true
+axum.workspace               = true
+tower.workspace              = true
+tower-http.workspace         = true
+
+# ── Database ────────────────────────────────────────────────────
+sqlx.workspace               = true
+
+# ── NATS JetStream ──────────────────────────────────────────────
+async-nats.workspace         = true
+
+# ── Serialization ───────────────────────────────────────────────
+serde.workspace              = true
+serde_json.workspace         = true
+
+# ── IDs & time ──────────────────────────────────────────────────
+uuid.workspace               = true
+chrono.workspace             = true
+
+# ── Errors / tracing ────────────────────────────────────────────
+thiserror.workspace          = true
+anyhow.workspace             = true
+tracing.workspace            = true
+tracing-subscriber.workspace = true
+
+# ── Misc ─────────────────────────────────────────────────────────
+bytes.workspace              = true
+futures.workspace            = true
+
+# ── Hashing ─────────────────────────────────────────────────────
+sha2 = "0.10"
+md-5 = "0.10"
+hex  = "0.4"
+
+# ── JWT (RS256) ─────────────────────────────────────────────────
+jsonwebtoken = "9"
+
+# ── S3 / MinIO ──────────────────────────────────────────────────
+aws-sdk-s3           = { version = "1", features = ["behavior-version-latest"] }
+aws-config           = { version = "1", features = ["behavior-version-latest"] }
+aws-credential-types = "1"
+
+# ── Shared envelope / stream config ─────────────────────────────
+deepmail-common = { path = "../deepmail-common" }
+
+# ── Per-IP rate limiting (tower middleware over `governor`) ─────
+tower_governor = "0.4"
+
+# ── gRPC client (for tenant service) ────────────────────────────
+tonic.workspace = true
+
+# ── Redis (tenant membership cache + per-tenant rate limiter) ───
+redis = { version = "0.24", features = ["tokio-comp", "connection-manager"] }
+
+# ── Prometheus metrics ──────────────────────────────────────────
+metrics.workspace                     = true
+metrics-exporter-prometheus.workspace = true

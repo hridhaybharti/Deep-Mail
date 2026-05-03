@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DeepMail — pipeline status</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --pending: #777;
+    --running: #2e8bff;
+    --completed: #2ca02c;
+    --failed: #d62728;
+    --skipped: #bbb;
+    --rejected: #ff7f0e;
+  }
+  body {
+    font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    margin: 2rem auto;
+    max-width: 880px;
+    padding: 0 1rem;
+  }
+  h1 { margin: 0 0 0.5rem; }
+  h2 { margin: 1.5rem 0 0.5rem; font-size: 1.1rem; }
+  form { display: flex; gap: 0.5rem; margin: 1rem 0; }
+  input[type=text] {
+    flex: 1; padding: 0.5rem; font: inherit; font-family: ui-monospace, monospace;
+  }
+  button { padding: 0.5rem 1rem; font: inherit; cursor: pointer; }
+  table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
+  th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid #4441; }
+  th { background: #8881; }
+  tr.stage td.status::before {
+    content: ""; display: inline-block; width: 0.7rem; height: 0.7rem;
+    border-radius: 50%; margin-right: 0.4rem; vertical-align: middle;
+  }
+  tr.stage[data-status=pending] td.status::before { background: var(--pending); }
+  tr.stage[data-status=running] td.status::before { background: var(--running); animation: pulse 1.2s ease-in-out infinite; }
+  tr.stage[data-status=completed] td.status::before { background: var(--completed); }
+  tr.stage[data-status=failed] td.status::before { background: var(--failed); }
+  tr.stage[data-status=skipped] td.status::before { background: var(--skipped); }
+  @keyframes pulse { 50% { opacity: 0.35; } }
+  .pill {
+    display: inline-block; padding: 0.1rem 0.55rem; border-radius: 12px; font-size: 0.85em; font-weight: 600;
+  }
+  .pill-queued { background: #2e8bff22; color: #2e8bff; }
+  .pill-completed { background: #2ca02c22; color: #2ca02c; }
+  .pill-failed { background: #d6272822; color: #d62728; }
+  .pill-rejected { background: #ff7f0e22; color: #ff7f0e; }
+  code, .mono { font-family: ui-monospace, monospace; font-size: 0.92em; }
+  .meta { color: #888; }
+  .err { color: var(--failed); }
+</style>
+</head>
+<body>
+<h1>DeepMail pipeline status</h1>
+<p class="meta">
+  Polls <code>GET /api/v1/status/{email_id}</code> every 2&nbsp;s.
+  Set <code>?ingest=https://your-host:8080</code> to point at a non-local stack.
+</p>
+
+<form id="form">
+  <input id="email" type="text" placeholder="paste an email_id (UUID) here" required
+         pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}">
+  <button type="submit">Track</button>
+  <button type="button" id="stop">Stop</button>
+</form>
+
+<div id="summary"></div>
+<h2>Pipeline stages</h2>
+<table id="stages"><thead><tr>
+  <th>stage</th><th class="status">status</th><th>started</th><th>completed</th><th>duration</th><th>error</th>
+</tr></thead><tbody></tbody></table>
+
+<h2>Validation steps</h2>
+<table id="validations"><thead><tr>
+  <th>step</th><th>passed</th><th>detail</th><th>at</th>
+</tr></thead><tbody></tbody></table>
+
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  const ingest = params.get("ingest") || "http://localhost:8080";
+
+  const $email = document.getElementById("email");
+  const $form = document.getElementById("form");
+  const $stop = document.getElementById("stop");
+  const $summary = document.getElementById("summary");
+  const $stagesBody = document.querySelector("#stages tbody");
+  const $valBody = document.querySelector("#validations tbody");
+
+  let timer = null;
+  let inFlight = false;
+
+  $form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const id = $email.value.trim();
+    if (!id) return;
+    history.replaceState(null, "", `?email=${encodeURIComponent(id)}${params.get("ingest") ? `&ingest=${params.get("ingest")}` : ""}`);
+    start(id);
+  });
+  $stop.addEventListener("click", stop);
+
+  // Auto-start if ?email= is in the URL
+  const initial = params.get("email");
+  if (initial) {
+    $email.value = initial;
+    start(initial);
+  }
+
+  function start(id) {
+    stop();
+    refresh(id);
+    timer = setInterval(() => refresh(id), 2000);
+  }
+
+  function stop() {
+    if (timer) clearInterval(timer);
+    timer = null;
+  }
+
+  async function refresh(id) {
+    if (inFlight) return;
+    inFlight = true;
+    try {
+      const r = await fetch(`${ingest}/api/v1/status/${id}`);
+      if (!r.ok) {
+        $summary.innerHTML = `<p class="err">HTTP ${r.status} ${r.statusText}</p>`;
+        return;
+      }
+      const data = await r.json();
+      render(data);
+
+      // Stop polling once everything's terminal.
+      const terminal = ["completed", "failed", "rejected"];
+      const allDone = data.stages.every(s => terminal.includes(s.status));
+      if (terminal.includes(data.email.status) && allDone) stop();
+    } catch (e) {
+      $summary.innerHTML = `<p class="err">${e}</p>`;
+    } finally {
+      inFlight = false;
+    }
+  }
+
+  function pillClass(s) {
+    return ({
+      queued: "pill-queued",
+      completed: "pill-completed",
+      failed: "pill-failed",
+      rejected: "pill-rejected",
+    })[s] || "pill-queued";
+  }
+
+  function fmt(t) { return t ? new Date(t).toLocaleTimeString() : "—"; }
+
+  function render(d) {
+    const e = d.email;
+    $summary.innerHTML = `
+      <p>
+        <strong>${escapeHtml(e.original_filename)}</strong>
+        <span class="pill ${pillClass(e.status)}">${e.status}</span>
+        <span class="meta">— ${e.file_size_bytes.toLocaleString()} bytes,
+        sha256 <code>${e.sha256_hash.slice(0, 16)}…</code>,
+        uploaded ${fmt(e.uploaded_at)}</span>
+      </p>
+      ${e.rejection_reason ? `<p class="err">Rejection: ${escapeHtml(e.rejection_reason)}</p>` : ""}
+    `;
+
+    $stagesBody.innerHTML = d.stages.map(s => `
+      <tr class="stage" data-status="${s.status}">
+        <td><code>${s.stage}</code></td>
+        <td class="status">${s.status}</td>
+        <td>${fmt(s.started_at)}</td>
+        <td>${fmt(s.completed_at)}</td>
+        <td>${s.duration_ms != null ? s.duration_ms + " ms" : "—"}</td>
+        <td class="err">${escapeHtml(s.error_message || "")}</td>
+      </tr>
+    `).join("");
+
+    $valBody.innerHTML = d.validations.map(v => `
+      <tr>
+        <td><code>${v.step}</code></td>
+        <td>${v.passed ? "✓" : "<span class=err>✗</span>"}</td>
+        <td>${escapeHtml(v.detail || "")}</td>
+        <td>${fmt(v.checked_at)}</td>
+      </tr>
+    `).join("");
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({
+      "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+    })[c]);
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+syntax = "proto3";
+
+package deepmail.auth;
+
+import "google/protobuf/timestamp.proto";
+
+service AuthService {
+  rpc ValidateToken (ValidateTokenRequest) returns (ValidateTokenResponse);
+  rpc GetUserById   (GetUserRequest)       returns (UserResponse);
+  rpc RevokeToken   (RevokeTokenRequest)   returns (RevokeTokenResponse);
+}
+
+message ValidateTokenRequest {
+  string token = 1;
+}
+
+message ValidateTokenResponse {
+  bool   valid      = 1;
+  string user_id    = 2;
+  string tenant_id  = 3;
+  string role       = 4;
+  string jti        = 5;
+  google.protobuf.Timestamp expires_at = 6;
+}
+
+message GetUserRequest {
+  string user_id = 1;
+}
+
+message UserResponse {
+  string id              = 1;
+  string username        = 2;
+  string email           = 3;
+  string role            = 4;
+  bool   is_active       = 5;
+  bool   email_verified  = 6;
+  google.protobuf.Timestamp created_at    = 7;
+  google.protobuf.Timestamp last_login_at = 8;
+}
+
+message RevokeTokenRequest {
+  string jti    = 1;
+  string reason = 2;
+}
+
+message RevokeTokenResponse {
+  bool revoked = 1;
+}

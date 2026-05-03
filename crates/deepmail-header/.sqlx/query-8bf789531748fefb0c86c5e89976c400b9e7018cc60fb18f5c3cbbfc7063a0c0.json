@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO header_analyses (\n          email_id, tenant_id,\n          spf_result, spf_domain, spf_sender_ip,\n          dkim_result, dkim_domain, dkim_selector,\n          dmarc_result, dmarc_policy,\n          return_path_mismatch, reply_to_mismatch,\n          message_id_present, message_id_domain_match,\n          x_mailer_kit, sender_spoofing_likely, overall_risk_score\n        )\n        VALUES (\n          $1, $2,\n          $3, $4, $5,\n          $6, $7, $8,\n          $9, $10,\n          $11, $12,\n          $13, $14,\n          $15, $16, $17\n        )\n        RETURNING id\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Inet",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Bool",
+        "Bool",
+        "Bool",
+        "Bool",
+        "Text",
+        "Bool",
+        "Float4"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "8bf789531748fefb0c86c5e89976c400b9e7018cc60fb18f5c3cbbfc7063a0c0"
+}

@@ -1,0 +1,51 @@
+Delivered-To: alice@example.com
+Received: by 2002:a05:6402:abcd with SMTP id z123-1234567890;
+        Mon, 02 May 2026 10:00:00 -0700 (PDT)
+X-Received: by 2002:a05:6402:dead with SMTP id w99-9876543210;
+        Mon, 02 May 2026 10:00:01 -0700 (PDT)
+ARC-Seal: i=1; a=rsa-sha256; t=1714663200; cv=none; d=example.org; s=arc;
+        b=ABCDEFGHIJKLMNOPQRSTUVWXYZ123456==
+ARC-Message-Signature: i=1; a=rsa-sha256; c=relaxed/relaxed; d=example.org;
+        s=arc; t=1714663200;
+        h=from:to:subject:date;
+        bh=ZZZ; b=YYY
+ARC-Authentication-Results: i=1; mx.example.org;
+        spf=pass (example.org: domain of newsletter@trustedco.com designates 192.0.2.1 as permitted sender) smtp.mailfrom=newsletter@trustedco.com;
+        dkim=pass header.d=trustedco.com header.s=mail2024;
+        dmarc=pass (p=reject sp=reject) header.from=trustedco.com
+Return-Path: <bounces+12345@trustedco.com>
+Received-SPF: pass (mx.example.org: domain of newsletter@trustedco.com designates 192.0.2.1 as permitted sender) client-ip=192.0.2.1; envelope-from=<newsletter@trustedco.com>
+Authentication-Results: mx.example.org;
+        spf=pass smtp.mailfrom=newsletter@trustedco.com;
+        dkim=pass header.d=trustedco.com header.s=mail2024;
+        dmarc=pass (p=reject) header.from=trustedco.com
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=trustedco.com;
+        s=mail2024; t=1714663200;
+        h=from:to:subject:date:mime-version:content-type;
+        bh=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=;
+        b=BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+From: TrustedCo Newsletter <newsletter@trustedco.com>
+To: alice@example.com
+Subject: Your weekly TrustedCo digest — May 2026
+Date: Mon, 2 May 2026 17:00:00 +0000
+Message-ID: <weekly-2026-05-02.0001@trustedco.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+X-Mailer: Microsoft Outlook 16.0
+List-Unsubscribe: <https://trustedco.com/unsub?u=alice%40example.com>
+
+Hello Alice,
+
+Here's what happened at TrustedCo this week:
+
+  - We shipped v2.3 of the platform.
+  - Engineering posted a write-up on our SLO improvements.
+  - Customer support handled 1,247 tickets with median TTFR of 11 min.
+
+Read the full digest: https://trustedco.com/digest/2026-05-02
+
+You're receiving this because you opted in at trustedco.com.
+Unsubscribe: https://trustedco.com/unsub?u=alice%40example.com
+
+— The TrustedCo team
